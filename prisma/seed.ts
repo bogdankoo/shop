@@ -1,7 +1,8 @@
-import "dotenv/config";
-import { getPrisma } from "../src/lib/prisma";
+import { createPrismaForScripts } from "./prisma-scripts";
 
 type SizeStock = { size: number; inStock: boolean };
+
+const prisma = createPrismaForScripts();
 
 function sizes(availability: boolean[]): string {
   const nums = [40, 41, 42, 43, 44, 45];
@@ -11,9 +12,9 @@ function sizes(availability: boolean[]): string {
 }
 
 async function main() {
-  await getPrisma().product.deleteMany();
+  await prisma.product.deleteMany();
 
-  await getPrisma().product.createMany({
+  await prisma.product.createMany({
     data: [
       {
         title: "Nike Air Max 270",
@@ -153,4 +154,4 @@ async function main() {
   console.log("✅ 12 товаров с размерами успешно добавлено в БД");
 }
 
-main().finally(() => getPrisma().$disconnect());
+main().finally(() => prisma.$disconnect());

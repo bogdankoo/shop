@@ -10,7 +10,7 @@
     "lint": "eslint"
   },
   "prisma": {
-    "seed": "npx tsx prisma/seed.ts"
+    "seed": "prisma generate && npx tsx prisma/seed.ts"
   },
   "dependencies": {
     "@apollo/client": "^4.1.9",
