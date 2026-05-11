@@ -1,8 +1,5 @@
-import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
-import { PrismaClient } from "../src/generated/prisma/client.js";
-
-const adapter = new PrismaBetterSqlite3({ url: "file:./prisma/dev.db" });
-const prisma = new PrismaClient({ adapter });
+import "dotenv/config";
+import { getPrisma } from "../src/lib/prisma";
 
 type SizeStock = { size: number; inStock: boolean };
 
@@ -14,9 +11,9 @@ function sizes(availability: boolean[]): string {
 }
 
 async function main() {
-  await prisma.product.deleteMany();
+  await getPrisma().product.deleteMany();
 
-  await prisma.product.createMany({
+  await getPrisma().product.createMany({
     data: [
       {
         title: "Nike Air Max 270",
@@ -156,4 +153,4 @@ async function main() {
   console.log("✅ 12 товаров с размерами успешно добавлено в БД");
 }
 
-main().finally(() => prisma.$disconnect());
+main().finally(() => getPrisma().$disconnect());
