@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@/generated/prisma/client";
+import type { PrismaClient } from "../../generated/prisma/index.js";
 import { gql } from "graphql-tag";
 
 export const typeDefs = gql`

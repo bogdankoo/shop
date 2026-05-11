@@ -1,5 +1,6 @@
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "@/generated/prisma/client";
+/** Импорт из `index.js`, не из `client.ts`: в Prisma 7 `internal/class.ts` может остаться sqlite, Turbopack тянет именно его. */
+import { PrismaClient } from "../generated/prisma/index.js";
 
 const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
