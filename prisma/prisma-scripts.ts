@@ -1,7 +1,27 @@
-/** Prisma singleton for CLI scripts (seed, migrate helpers). Loads .env and uses pg adapter against Postgres only. */
+/**
+ * Prisma for CLI scripts: грузим CJS `index.js` (там Postgres), не `client.ts` —
+ * у Prisma 7 `internal/class.ts` может остаться со sqlite после generate.
+ */
 import "dotenv/config";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../src/generated/prisma/client";
+
+const scriptDir = path.dirname(fileURLToPath(import.meta.url));
+const prismaIndex = path.join(scriptDir, "..", "src", "generated", "prisma", "index.js");
+
+const require = createRequire(import.meta.url);
+const { PrismaClient } = require(prismaIndex) as {
+  PrismaClient: new (options: unknown) => {
+    $disconnect(): Promise<void>;
+    product: {
+      deleteMany(args?: unknown): Promise<unknown>;
+      createMany(args: unknown): Promise<unknown>;
+      updateMany(args: unknown): Promise<unknown>;
+    };
+  };
+};
 
 function firstPostgresUrl(): string | undefined {
   const keys = [
@@ -21,7 +41,7 @@ function firstPostgresUrl(): string | undefined {
   }
 }
 
-export function createPrismaForScripts(): PrismaClient {
+export function createPrismaForScripts() {
   const url = firstPostgresUrl();
   if (!url) {
     throw new Error(
