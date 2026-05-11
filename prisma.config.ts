@@ -1,31 +1,24 @@
-// CLI (migrate, db seed, Studio) reads the datasource URL from this file — not from schema.prisma.
-// Neon: prefer DIRECT_URL (non‑pooling) here and DATABASE_URL (pooling) at runtime — see Neon + Prisma docs.
+// CLI (migrate, Studio, etc.) reads the datasource URL here — not from schema.prisma.
+// Neon+Vercel may expose DATABASE_URL, DATABASE_URL_UNPOOLED, POSTGRES_* — see .env.example.
 import "dotenv/config";
 import { defineConfig } from "prisma/config";
 
+/** Not used for real connections during `prisma generate` when no env is set. */
 const GENERATE_ONLY_PLACEHOLDER =
   "postgresql://_prisma_config_placeholder:_prisma@127.0.0.1:5432/_generate_only";
 
+/**
+ * Prefer direct/unpooled for migrations, then any string the Vercel/Neon integration provides.
+ */
 function migrationDatabaseUrl(): string {
-  const direct = process.env.DIRECT_URL?.trim();
-  if (direct) return direct;
-  const database = process.env.DATABASE_URL?.trim();
-  if (database) return database;
+  const url =
+    process.env.DIRECT_URL?.trim() ||
+    process.env.DATABASE_URL_UNPOOLED?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    process.env.POSTGRES_PRISMA_URL?.trim();
 
-  // `postinstall` runs `prisma generate` before env may exist; generate does not connect to the DB.
-  const argv = process.argv.join(" ");
-  const needsRealDatabaseUrl =
-    /\bmigrate\b/.test(argv) ||
-    /\bdb\s+(push|pull|seed|execute)\b/.test(argv) ||
-    /\bstudio\b/.test(argv);
-
-  if (needsRealDatabaseUrl) {
-    throw new Error(
-      "Set DATABASE_URL (or DIRECT_URL for Neon migrations) in .env for Prisma CLI. See .env.example.",
-    );
-  }
-
-  return GENERATE_ONLY_PLACEHOLDER;
+  return url ?? GENERATE_ONLY_PLACEHOLDER;
 }
 
 export default defineConfig({
