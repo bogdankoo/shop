@@ -5,12 +5,27 @@ const globalForPrisma = globalThis as unknown as {
   prisma?: PrismaClient;
 };
 
-/** Pooled URL for serverless: standard Neon / Vercel Postgres env names. */
+function firstRuntimePostgresUrl(): string | undefined {
+  const keys = [
+    "DATABASE_URL",
+    "DATABASE_URL_UNPOOLED",
+    "POSTGRES_PRISMA_URL",
+    "POSTGRES_URL",
+  ] as const;
+  for (const key of keys) {
+    const raw = process.env[key]?.trim();
+    if (
+      raw &&
+      (raw.startsWith("postgres://") || raw.startsWith("postgresql://"))
+    ) {
+      return raw;
+    }
+  }
+}
+
+/** Pooled URL for serverless: standard Neon / Vercel Postgres env names. Ignores SQLite `file:` URLs. */
 function requireDatabaseUrl(): string {
-  const url =
-    process.env.DATABASE_URL?.trim() ||
-    process.env.POSTGRES_PRISMA_URL?.trim() ||
-    process.env.POSTGRES_URL?.trim();
+  const url = firstRuntimePostgresUrl();
   if (!url) {
     throw new Error(
       "Missing Postgres connection string. Set DATABASE_URL (or POSTGRES_PRISMA_URL / POSTGRES_URL) in Vercel Project → Environment Variables.",
